@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        input {
+            width: 30%;
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 15px;
+            background: green;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background: #007bff;
+            color: white;
+            padding: 10px;
+        }
+
+        td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        .edit {
+            background: orange;
+        }
+
+        .delete {
+            background: red;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Product CRUD App</h1>
+
+    <input type="hidden" id="productId">
+
+    <input type="text" id="name" placeholder="Product Name">
+    <input type="number" id="price" placeholder="Price">
+    <input type="text" id="category" placeholder="Category">
+
+    <button onclick="saveProduct()">Save Product</button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Price</th>
+                <th>Category</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="productTable"></tbody>
+    </table>
+</div>
+
+<script>
+const API_URL = "http://localhost:3000/products";
+
+// Load Products
+async function getProducts() {
+    const response = await fetch(API_URL);
+    const products = await response.json();
+
+    let rows = "";
+
+    products.forEach(product => {
+        rows += `
+        <tr>
+            <td>${product.name}</td>
+            <td>${product.price}</td>
+            <td>${product.category}</td>
+            <td>
+                <button class="edit"
+                    onclick="editProduct(
+                    '${product._id}',
+                    '${product.name}',
+                    '${product.price}',
+                    '${product.category}'
+                )">Edit</button>
+
+                <button class="delete"
+                    onclick="deleteProduct('${product._id}')">
+                    Delete
+                </button>
+            </td>
+        </tr>`;
+    });
+
+    document.getElementById("productTable").innerHTML = rows;
+}
+
+// Create or Update Product
+async function saveProduct() {
+    const id = document.getElementById("productId").value;
+
+    const product = {
+        name: document.getElementById("name").value,
+        price: document.getElementById("price").value,
+        category: document.getElementById("category").value
+    };
+
+    if(id) {
+        await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(product)
+        });
+    } else {
+        await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(product)
+        });
+    }
+
+    clearForm();
+    getProducts();
+}
+
+// Edit Product
+function editProduct(id, name, price, category) {
+    document.getElementById("productId").value = id;
+    document.getElementById("name").value = name;
+    document.getElementById("price").value = price;
+    document.getElementById("category").value = category;
+}
+
+// Delete Product
+async function deleteProduct(id) {
+    if(confirm("Delete this product?")) {
+        await fetch(`${API_URL}/${id}`, {
+            method: "DELETE"
+        });
+        getProducts();
+    }
+}
+
+// Clear Form
+function clearForm() {
+    document.getElementById("productId").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("category").value = "";
+}
+
+// Initial Load
+getProducts();
+</script>
+
+</body>
+</html>
